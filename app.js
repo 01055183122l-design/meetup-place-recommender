@@ -13,7 +13,7 @@ const resultsCount = document.querySelector("#results-count");
 const submitButton = form.querySelector('button[type="submit"]');
 
 const PURPOSES = {
-  date: { label: "데이트", keys: ["restaurant", "cafe", "bar", "cinema", "arts_centre", "park", "museum", "gallery"] },
+  date: { label: "데이트", keys: ["cafe", "restaurant", "bar", "cinema", "arts_centre", "park", "museum", "gallery"] },
   meal: { label: "맛있는 식사", keys: ["restaurant", "fast_food", "food_court", "cafe", "pub", "bar"] },
   work: { label: "공부·작업", keys: ["library", "coworking_space", "cafe"] },
   friends: { label: "친구와 모임", keys: ["restaurant", "cafe", "bar", "pub", "bowling_alley", "karaoke", "arcade"] },
@@ -129,6 +129,23 @@ function scorePlace(place, purpose, budget, hour) {
   if (hour >= 19 && daytimeFriendly.includes(place.type)) score -= 5;
   if (hour < 11 && ["cafe", "library", "park", "restaurant"].includes(place.type)) score += 3;
   return Math.max(10, Math.min(99, score));
+}
+
+function diversifyPlaces(places, limit, perTypeLimit) {
+  const selected = [];
+  const deferred = [];
+  const counts = new Map();
+
+  places.forEach((place) => {
+    const count = counts.get(place.type) || 0;
+    if (count < perTypeLimit) {
+      selected.push(place);
+      counts.set(place.type, count + 1);
+    } else {
+      deferred.push(place);
+    }
+  });
+  return [...selected, ...deferred].slice(0, limit);
 }
 
 function formatDistance(distance) {
@@ -486,9 +503,8 @@ form.addEventListener("submit", async (event) => {
         ) / locations.length;
         return { ...place, score: scorePlace({ ...place, distance: averageDistance }, purpose, budget, hour), averageDistance };
       })
-      .sort((a, b) => b.score - a.score || a.averageDistance - b.averageDistance)
-      .slice(0, 10);
-    renderPlaces(ranked, locations, purpose, budget, hour);
+      .sort((a, b) => b.score - a.score || a.averageDistance - b.averageDistance);
+    renderPlaces(diversifyPlaces(ranked, 10, 4), locations, purpose, budget, hour);
   } catch (error) {
     showStatus(error.message || "장소 검색 중 문제가 생겼어요. 다시 시도해 주세요.", "error");
     resultsCount.textContent = "";
