@@ -238,13 +238,19 @@ function renderFallbackSuggestions(center, locations, purpose, budget, hour, err
 }
 
 async function findLocation(query) {
-  const url = new URL("https://nominatim.openstreetmap.org/search");
-  url.search = new URLSearchParams({ q: query, format: "jsonv2", limit: "1" });
+  const url = new URL("https://photon.komoot.io/api/");
+  url.search = new URLSearchParams({ q: query, limit: "1" });
   const response = await fetchWithTimeout(url, {}, 15000);
   if (!response.ok) throw new Error("위치를 검색하지 못했어요. 잠시 후 다시 시도해 주세요.");
-  const matches = await response.json();
-  if (!matches.length) throw new Error("입력한 위치를 찾지 못했어요. 역 이름이나 동네 이름으로 검색해 주세요.");
-  return { lat: Number(matches[0].lat), lon: Number(matches[0].lon), name: matches[0].display_name.split(",")[0] };
+  const data = await response.json();
+  const match = data.features[0];
+  if (!match) throw new Error("입력한 위치를 찾지 못했어요. 역 이름이나 동네 이름으로 검색해 주세요.");
+  const [lon, lat] = match.geometry.coordinates;
+  return {
+    lat,
+    lon,
+    name: match.properties.name || match.properties.city || query
+  };
 }
 
 async function fetchWithTimeout(url, options, timeoutMs) {
@@ -255,6 +261,9 @@ async function fetchWithTimeout(url, options, timeoutMs) {
   } catch (error) {
     if (error.name === "AbortError") {
       throw new Error("검색 서버 응답이 늦어요. 잠시 후 다시 시도해 주세요.");
+    }
+    if (error instanceof TypeError) {
+      throw new Error("지도 검색 서버에 연결하지 못했어요. 잠시 후 다시 시도해 주세요.");
     }
     throw error;
   } finally {
