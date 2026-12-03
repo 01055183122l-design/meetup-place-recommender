@@ -69,13 +69,17 @@
         </div>
         <div id="status" class="status-card">
           <span class="status-icon">⌖</span>
-          <p>만날 사람들의 위치와 조건을 입력하고<br>모두에게 편한 중간 지점을 찾아보세요.</p>
+          <p>위치와 조건을 입력하고<br>조건에 맞는 만남 장소를 찾아보세요.</p>
+        </div>
+        <div id="map-panel" class="map-panel" hidden>
+          <div id="map" role="img" aria-label="추천 장소 지도"></div>
         </div>
         <div id="results" class="results-grid"></div>
-        <p class="data-note">장소 정보 © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer">OpenStreetMap</a> 기여자 · 위치 간 거리는 직선거리 기준으로 계산하며, 예산은 장소 유형별 참고 추정치예요. 방문 전 운영 여부와 가격을 확인해 주세요.</p>
+        <p class="data-note">장소 정보는 카카오맵 검색 결과를 사용해요. 위치 간 거리는 직선거리 기준이며, 예산은 장소 유형별 참고 추정치예요. 방문 전 운영 여부와 가격을 확인해 주세요.</p>
       </section>
       <footer>좋은 만남은 좋은 장소에서, <span>어디갈까</span></footer>
     </main>
-    <script src="app.js?v=3"></script>
+    <script src="https://dapi.kakao.com/v2/maps/sdk.js?appkey=70bc1c9427b829611e3bc2e2eacac646&amp;libraries=services"></script>
+    <script src="app.js?v=5"></script>
   </body>
 </html>

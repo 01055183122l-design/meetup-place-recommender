@@ -4,6 +4,8 @@ const addLocationButton = document.querySelector("#add-location");
 const timeInput = document.querySelector("#meet-time");
 const budgetInput = document.querySelector("#budget");
 const purposeInput = document.querySelector("#purpose");
+const mapPanel = document.querySelector("#map-panel");
+const mapContainer = document.querySelector("#map");
 const results = document.querySelector("#results");
 const statusCard = document.querySelector("#status");
 const resultsTitle = document.querySelector("#results-title");
@@ -38,11 +40,28 @@ const LABELS = {
 };
 
 const SEARCH_TERMS = {
-  arts_centre: "arts centre",
-  nature_reserve: "nature reserve",
-  bowling_alley: "bowling",
-  coworking_space: "coworking",
-  food_court: "food court"
+  restaurant: "음식점",
+  fast_food: "패스트푸드",
+  food_court: "푸드코트",
+  cafe: "카페",
+  pub: "펍",
+  bar: "바",
+  library: "도서관",
+  coworking_space: "공유오피스",
+  cinema: "영화관",
+  arts_centre: "문화공간",
+  park: "공원",
+  garden: "정원",
+  nature_reserve: "자연공원",
+  beach: "해변",
+  viewpoint: "전망대",
+  museum: "박물관",
+  gallery: "갤러리",
+  theatre: "공연장",
+  attraction: "관광명소",
+  bowling_alley: "볼링장",
+  karaoke: "노래방",
+  arcade: "오락실"
 };
 
 const FREE_TYPES = new Set(["park", "garden", "nature_reserve", "beach", "viewpoint", "library", "attraction"]);
@@ -85,9 +104,8 @@ function distanceMeters(fromLat, fromLon, toLat, toLon) {
   return 6371000 * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
 }
 
-function addressOf(tags) {
-  const parts = [tags["addr:suburb"], tags["addr:street"], tags["addr:housenumber"]].filter(Boolean);
-  return parts.length ? parts.join(" ") : "주소 정보가 등록되지 않았어요";
+function addressOf(place) {
+  return place.road_address_name || place.address_name || "주소 정보가 등록되지 않았어요";
 }
 
 function scorePlace(place, purpose, budget, hour) {
@@ -133,6 +151,7 @@ function purposeFromText(text) {
 function renderPlaces(places, locations, purpose, budget, hour) {
   results.replaceChildren();
   resultsCount.textContent = `${places.length}곳`;
+  mapPanel.hidden = true;
   resultsTitle.textContent = locations.length === 1
     ? `${locations[0].label} 근처 · ${purpose.label}`
     : `${locations.length}곳의 중간 지점 · ${purpose.label}`;
@@ -141,6 +160,7 @@ function renderPlaces(places, locations, purpose, budget, hour) {
     return;
   }
   statusCard.hidden = true;
+  renderKakaoMap(midpointOf(locations), places);
 
   places.forEach((place) => {
     const card = document.createElement("article");
@@ -167,7 +187,7 @@ function renderPlaces(places, locations, purpose, budget, hour) {
     [
       ...attendeeDistances.map((distance, index) => `${locations[index].label}에서 ${formatDistance(distance)}`),
       place.cost.label,
-      place.tags.opening_hours ? `운영시간 ${place.tags.opening_hours}` : "운영시간 확인 필요"
+      place.phone ? `전화 ${place.phone}` : "운영시간 확인 필요"
     ].forEach((value) => {
       const chip = document.createElement("span");
       chip.className = "detail-chip";
@@ -177,10 +197,10 @@ function renderPlaces(places, locations, purpose, budget, hour) {
 
     const link = document.createElement("a");
     link.className = "place-link";
-    link.href = `https://www.openstreetmap.org/?mlat=${place.lat}&mlon=${place.lon}#map=17/${place.lat}/${place.lon}`;
+    link.href = `https://map.kakao.com/link/map/${encodeURIComponent(place.name)},${place.lat},${place.lon}`;
     link.target = "_blank";
     link.rel = "noreferrer";
-    link.textContent = `${addressOf(place.tags)} · 지도에서 보기 ↗`;
+    link.textContent = `${addressOf(place)} · 카카오맵에서 보기 ↗`;
     card.append(top, type, details, link);
     results.append(card);
   });
@@ -232,7 +252,8 @@ function renderFallbackSuggestions(center, locations, purpose, budget, hour, err
 
     const link = document.createElement("a");
     link.className = "place-link";
-    link.href = `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(`${center.lat},${center.lon} ${purpose.label} ${LABELS[suggestion.type]}`)}`;
+    const searchQuery = `${locations.map((location) => location.label).join(" ")} ${purpose.label} ${LABELS[suggestion.type]}`;
+    link.href = `https://map.kakao.com/link/search/${encodeURIComponent(searchQuery)}`;
     link.target = "_blank";
     link.rel = "noreferrer";
     link.textContent = "지도에서 주변 장소 찾기 ↗";
@@ -242,37 +263,33 @@ function renderFallbackSuggestions(center, locations, purpose, budget, hour, err
 }
 
 async function findLocation(query) {
-  const url = new URL("https://photon.komoot.io/api/");
-  url.search = new URLSearchParams({ q: query, limit: "1" });
-  const response = await fetchWithTimeout(url, {}, 15000);
-  if (!response.ok) throw new Error("위치를 검색하지 못했어요. 잠시 후 다시 시도해 주세요.");
-  const data = await response.json();
-  const match = data.features[0];
-  if (!match) throw new Error("입력한 위치를 찾지 못했어요. 역 이름이나 동네 이름으로 검색해 주세요.");
-  const [lon, lat] = match.geometry.coordinates;
-  return {
-    lat,
-    lon,
-    name: match.properties.name || match.properties.city || query
-  };
-}
+  const services = window.kakao && window.kakao.maps && window.kakao.maps.services;
+  if (!services) throw new Error("카카오 지도 API를 불러오지 못했어요. 앱 키와 허용 도메인을 확인해 주세요.");
 
-async function fetchWithTimeout(url, options, timeoutMs) {
-  const controller = new AbortController();
-  const timeout = setTimeout(() => controller.abort(), timeoutMs);
-  try {
-    return await fetch(url, { ...options, signal: controller.signal });
-  } catch (error) {
-    if (error.name === "AbortError") {
-      throw new Error("검색 서버 응답이 늦어요. 잠시 후 다시 시도해 주세요.");
-    }
-    if (error instanceof TypeError) {
-      throw new Error("지도 검색 서버에 연결하지 못했어요. 잠시 후 다시 시도해 주세요.");
-    }
-    throw error;
-  } finally {
-    clearTimeout(timeout);
+  const places = new services.Places();
+  const matches = await searchKakaoPlaces(places, query);
+  if (matches.length) {
+    return {
+      lat: Number(matches[0].y),
+      lon: Number(matches[0].x),
+      name: matches[0].place_name || query
+    };
   }
+
+  const geocoder = new services.Geocoder();
+  const addresses = await new Promise((resolve, reject) => {
+    geocoder.addressSearch(query, (results, status) => {
+      if (status === services.Status.OK) resolve(results);
+      else if (status === services.Status.ZERO_RESULT) resolve([]);
+      else reject(new Error("입력한 위치를 검색하지 못했어요. 다시 확인해 주세요."));
+    });
+  });
+  if (!addresses.length) throw new Error("입력한 위치를 찾지 못했어요. 역 이름이나 동네 이름으로 검색해 주세요.");
+  return {
+    lat: Number(addresses[0].y),
+    lon: Number(addresses[0].x),
+    name: addresses[0].address_name || query
+  };
 }
 
 function updateLocationControls() {
@@ -321,57 +338,93 @@ locationList.querySelectorAll(".remove-location-button").forEach((button) => {
 });
 
 async function findNearbyPlaces(lat, lon, purpose) {
-  const latitudeOffset = 3000 / 111320;
-  const longitudeOffset = latitudeOffset / Math.cos(lat * Math.PI / 180);
-  const viewbox = [
-    lon - longitudeOffset,
-    lat + latitudeOffset,
-    lon + longitudeOffset,
-    lat - latitudeOffset
-  ].join(",");
+  const services = window.kakao && window.kakao.maps && window.kakao.maps.services;
+  if (!services) throw new Error("카카오 지도 API를 불러오지 못했어요. 앱 키와 허용 도메인을 확인해 주세요.");
+  const places = new services.Places();
+  const location = new window.kakao.maps.LatLng(lat, lon);
   const types = [...new Set(purpose.keys)].slice(0, 4);
   const placesById = new Map();
 
-  for (let index = 0; index < types.length; index += 1) {
-    if (index > 0) await new Promise((resolve) => setTimeout(resolve, 1100));
-    const type = types[index];
-    const url = new URL("https://nominatim.openstreetmap.org/search");
-    url.search = new URLSearchParams({
-      q: SEARCH_TERMS[type] || type.replaceAll("_", " "),
-      format: "jsonv2",
-      limit: "8",
-      viewbox,
-      bounded: "1",
-      addressdetails: "1"
-    });
-    const response = await fetchWithTimeout(url, {}, 15000);
-    if (!response.ok) throw new Error("실제 장소 정보를 불러오지 못했어요. 잠시 후 다시 시도해 주세요.");
-    const matches = await response.json();
+  const resultsByType = await Promise.all(types.map((type) =>
+    searchKakaoPlaces(places, SEARCH_TERMS[type] || LABELS[type], {
+      location,
+      radius: 3000,
+      sort: services.SortBy.DISTANCE,
+      size: 15
+    })
+  ));
 
+  resultsByType.forEach((matches, index) => {
+    const requestedType = types[index];
     matches.forEach((match) => {
-      const placeType = LABELS[match.type] ? match.type : type;
-      const placeLat = Number(match.lat);
-      const placeLon = Number(match.lon);
-      const distance = distanceMeters(lat, lon, placeLat, placeLon);
-      if (!match.name || distance > 3000) return;
-      const address = match.address || {};
-      const id = `${match.osm_type}:${match.osm_id || `${placeLat},${placeLon}`}`;
+      const placeLat = Number(match.y);
+      const placeLon = Number(match.x);
+      const categoryName = match.category_name || "";
+      const placeType = match.category_group_code === "CE7"
+        ? "cafe"
+        : match.category_group_code === "FD6" && categoryName.includes("패스트푸드")
+          ? "fast_food"
+          : match.category_group_code === "FD6"
+            ? "restaurant"
+            : requestedType;
+      const id = match.id || `${match.place_name}:${placeLat},${placeLon}`;
       placesById.set(id, {
-        name: match.name,
+        id: match.id,
+        name: match.place_name,
         type: placeType,
-        tags: {
-          "addr:suburb": address.suburb || address.city_district || address.neighbourhood,
-          "addr:street": address.road || address.pedestrian,
-          "addr:housenumber": address.house_number
-        },
+        road_address_name: match.road_address_name,
+        address_name: match.address_name,
+        phone: match.phone,
         lat: placeLat,
         lon: placeLon,
-        distance,
+        distance: distanceMeters(lat, lon, placeLat, placeLon),
         cost: estimateCost(placeType)
       });
     });
-  }
+  });
   return [...placesById.values()];
+}
+
+function searchKakaoPlaces(places, keyword, options) {
+  const services = window.kakao.maps.services;
+  return new Promise((resolve, reject) => {
+    places.keywordSearch(keyword, (results, status) => {
+      if (status === services.Status.OK) resolve(results);
+      else if (status === services.Status.ZERO_RESULT) resolve([]);
+      else reject(new Error("카카오맵 장소 검색에 실패했어요. 잠시 후 다시 시도해 주세요."));
+    }, options);
+  });
+}
+
+function renderKakaoMap(center, places) {
+  const maps = window.kakao && window.kakao.maps;
+  if (!maps) throw new Error("카카오 지도를 불러오지 못했어요. 허용 도메인을 확인해 주세요.");
+
+  mapPanel.hidden = false;
+  mapContainer.replaceChildren();
+  const map = new maps.Map(mapContainer, {
+    center: new maps.LatLng(center.lat, center.lon),
+    level: 5
+  });
+  const infoWindow = new maps.InfoWindow({ zIndex: 1 });
+  const addMarker = (lat, lon, title) => {
+    const marker = new maps.Marker({
+      map,
+      position: new maps.LatLng(lat, lon),
+      title
+    });
+    if (!title) return;
+    maps.event.addListener(marker, "click", () => {
+      const content = document.createElement("div");
+      content.className = "map-info-window";
+      content.textContent = title;
+      infoWindow.setContent(content);
+      infoWindow.open(map, marker);
+    });
+  };
+
+  addMarker(center.lat, center.lon, "만남 위치");
+  places.forEach((place) => addMarker(place.lat, place.lon, place.name));
 }
 
 form.addEventListener("submit", async (event) => {
