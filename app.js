@@ -14,7 +14,7 @@ const submitButton = form.querySelector('button[type="submit"]');
 
 const PURPOSES = {
   date: { label: "데이트", keys: ["cafe", "restaurant", "bar", "cinema", "arts_centre", "park", "museum", "gallery"] },
-  meal: { label: "맛있는 식사", keys: ["restaurant", "fast_food", "food_court", "cafe", "pub", "bar"] },
+  meal: { label: "맛있는 식사", keys: ["restaurant", "fast_food", "food_court", "pub", "bar"] },
   work: { label: "공부·작업", keys: ["library", "coworking_space", "cafe"] },
   friends: { label: "친구와 모임", keys: ["restaurant", "cafe", "bar", "pub", "bowling_alley", "karaoke", "arcade"] },
   relax: { label: "산책·휴식", keys: ["park", "garden", "nature_reserve", "beach", "viewpoint"] },
