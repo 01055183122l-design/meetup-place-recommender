@@ -100,19 +100,20 @@ function addressOf(place) {
 }
 
 function scorePlace(place, purpose, budget, hour) {
-  let score = purpose.keys.includes(place.type) ? 58 : 25;
-  if (place.cost.amount <= budget) score += 20;
-  else score -= Math.min(20, Math.ceil((place.cost.amount - budget) / 5000));
+  const purposeRank = purpose.keys.indexOf(place.type);
+  let score = 72 - purposeRank * 8;
+  if (place.cost.amount <= budget) score += 12;
+  else score -= Math.min(12, Math.ceil((place.cost.amount - budget) / 5000));
   if (place.distance < 500) score += 15;
   else if (place.distance < 1200) score += 10;
   else if (place.distance < 2200) score += 5;
-  else score -= Math.min(20, Math.ceil((place.distance - 2200) / 500));
+  else score -= Math.min(15, Math.ceil((place.distance - 2200) / 500));
 
   const nightFriendly = ["bar", "pub", "restaurant", "cinema", "karaoke", "cafe"];
   const daytimeFriendly = ["park", "garden", "library", "museum", "gallery", "viewpoint"];
-  if (hour >= 19 && nightFriendly.includes(place.type)) score += 7;
-  if (hour >= 19 && daytimeFriendly.includes(place.type)) score -= 7;
-  if (hour < 11 && ["cafe", "library", "park", "restaurant"].includes(place.type)) score += 5;
+  if (hour >= 19 && nightFriendly.includes(place.type)) score += 5;
+  if (hour >= 19 && daytimeFriendly.includes(place.type)) score -= 5;
+  if (hour < 11 && ["cafe", "library", "park", "restaurant"].includes(place.type)) score += 3;
   return Math.max(10, Math.min(99, score));
 }
 
@@ -329,7 +330,7 @@ async function findNearbyPlaces(lat, lon, purpose) {
   if (!services) throw new Error("카카오 지도 API를 불러오지 못했어요. 앱 키와 허용 도메인을 확인해 주세요.");
   const places = new services.Places();
   const location = new window.kakao.maps.LatLng(lat, lon);
-  const types = [...new Set(purpose.keys)].slice(0, 4);
+  const types = [...new Set(purpose.keys)];
   const placesById = new Map();
 
   const resultsByType = await Promise.all(types.map((type) =>
@@ -355,6 +356,7 @@ async function findNearbyPlaces(lat, lon, purpose) {
             ? "restaurant"
             : requestedType;
       const id = match.id || `${match.place_name}:${placeLat},${placeLon}`;
+      if (placesById.has(id)) return;
       placesById.set(id, {
         id: match.id,
         name: match.place_name,
@@ -369,7 +371,7 @@ async function findNearbyPlaces(lat, lon, purpose) {
       });
     });
   });
-  return [...placesById.values()];
+  return [...placesById.values()].filter((place) => purpose.keys.includes(place.type));
 }
 
 function searchKakaoPlaces(places, keyword, options) {
