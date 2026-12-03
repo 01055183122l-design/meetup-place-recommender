@@ -133,7 +133,9 @@ function purposeFromText(text) {
 function renderPlaces(places, locations, purpose, budget, hour) {
   results.replaceChildren();
   resultsCount.textContent = `${places.length}곳`;
-  resultsTitle.textContent = `${locations.length}곳의 중간 지점 · ${purpose.label}`;
+  resultsTitle.textContent = locations.length === 1
+    ? `${locations[0].label} 근처 · ${purpose.label}`
+    : `${locations.length}곳의 중간 지점 · ${purpose.label}`;
   if (!places.length) {
     showStatus("주변에서 장소를 찾지 못했어요. 위치를 조금 더 넓은 지역명으로 입력해 보세요.", "");
     return;
@@ -198,7 +200,9 @@ function renderFallbackSuggestions(center, locations, purpose, budget, hour, err
     .slice(0, 4);
 
   results.replaceChildren();
-  resultsTitle.textContent = `${locations.length}곳의 중간 지점 추천 장소 유형`;
+  resultsTitle.textContent = locations.length === 1
+    ? `${locations[0].label} 근처 추천 장소 유형`
+    : `${locations.length}곳의 중간 지점 추천 장소 유형`;
   resultsCount.textContent = `${suggestions.length}개 추천`;
   showStatus(`${error} 대신 조건에 맞는 장소 유형을 추천해요. 지도에서 실제 장소와 운영 여부를 확인해 주세요.`, "error");
   suggestions.forEach((suggestion) => {
@@ -278,7 +282,7 @@ function updateLocationControls() {
     const input = row.querySelector("input");
     const removeButton = row.querySelector(".remove-location-button");
     input.placeholder = `${index + 1}번 위치 (예: ${examples[index]})`;
-    removeButton.disabled = rows.length <= 2;
+    removeButton.disabled = rows.length <= 1;
     removeButton.setAttribute("aria-label", `${index + 1}번 위치 삭제`);
   });
   addLocationButton.disabled = rows.length >= 5;

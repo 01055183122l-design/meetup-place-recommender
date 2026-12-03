@@ -24,15 +24,11 @@
         <form id="search-form">
           <div class="form-grid">
             <div class="field field-location">
-              <span class="field-label"><span class="field-icon">⌖</span> 만나는 사람들의 위치 <span class="field-hint">(최소 2곳, 최대 5곳)</span></span>
+              <span class="field-label"><span class="field-icon">⌖</span> 만나는 사람들의 위치 <span class="field-hint">(1~5곳)</span></span>
               <div id="location-list" class="location-list">
                 <div class="location-row">
-                  <input name="location" type="text" placeholder="첫 번째 위치 (예: 성수역)" autocomplete="street-address" required>
-                  <button class="remove-location-button" type="button" aria-label="첫 번째 위치 삭제" title="위치 삭제">×</button>
-                </div>
-                <div class="location-row">
-                  <input name="location" type="text" placeholder="두 번째 위치 (예: 강남역)" autocomplete="street-address" required>
-                  <button class="remove-location-button" type="button" aria-label="두 번째 위치 삭제" title="위치 삭제">×</button>
+                  <input name="location" type="text" placeholder="위치 입력 (예: 성수역)" autocomplete="street-address" required>
+                  <button class="remove-location-button" type="button" aria-label="위치 삭제" title="위치 삭제">×</button>
                 </div>
               </div>
               <button id="add-location" class="add-location-button" type="button">＋ 위치 추가</button>
@@ -60,7 +56,7 @@
           </div>
           <button class="submit-button" type="submit"><span>장소 추천받기</span><span aria-hidden="true">→</span></button>
         </form>
-        <p class="privacy-note"><span aria-hidden="true">✦</span> 여러 위치의 직선거리 기준 중간 지점에서 장소를 찾아요.</p>
+        <p class="privacy-note"><span aria-hidden="true">✦</span> 한 곳 또는 여러 위치의 직선거리 기준으로 주변 장소를 찾아요.</p>
       </section>
 
       <section id="results-section" class="results-section" aria-live="polite">
