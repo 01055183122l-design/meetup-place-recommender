@@ -1,0 +1,85 @@
+<!doctype html>
+<html lang="ko">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="theme-color" content="#f6f7f2">
+    <title>어디갈까 — 약속 장소 추천</title>
+    <link rel="stylesheet" href="style.css">
+  </head>
+  <body>
+    <main class="page">
+      <header class="topbar">
+        <a class="brand" href="#" aria-label="어디갈까 홈"><span class="brand-mark">어</span> 어디갈까</a>
+        <span class="topbar-note">오늘의 만남을 위한 장소 찾기</span>
+      </header>
+
+      <section class="intro">
+        <p class="eyebrow">MEET SOMEWHERE NICE</p>
+        <h1>오늘은 어디서<br><span>만날까요?</span></h1>
+        <p class="intro-copy">시간과 위치, 예산에 맞춰 딱 좋은 약속 장소를 찾아드릴게요.</p>
+      </section>
+
+      <section class="search-panel" aria-label="장소 추천 조건">
+        <form id="search-form">
+          <div class="form-grid">
+            <div class="field field-location">
+              <span class="field-label"><span class="field-icon">⌖</span> 만나는 사람들의 위치 <span class="field-hint">(최소 2곳, 최대 5곳)</span></span>
+              <div id="location-list" class="location-list">
+                <div class="location-row">
+                  <input name="location" type="text" placeholder="첫 번째 위치 (예: 성수역)" autocomplete="street-address" required>
+                  <button class="remove-location-button" type="button" aria-label="첫 번째 위치 삭제" title="위치 삭제">×</button>
+                </div>
+                <div class="location-row">
+                  <input name="location" type="text" placeholder="두 번째 위치 (예: 강남역)" autocomplete="street-address" required>
+                  <button class="remove-location-button" type="button" aria-label="두 번째 위치 삭제" title="위치 삭제">×</button>
+                </div>
+              </div>
+              <button id="add-location" class="add-location-button" type="button">＋ 위치 추가</button>
+            </div>
+            <label class="field">
+              <span class="field-label"><span class="field-icon">◷</span> 언제 만나요?</span>
+              <input id="meet-time" name="meet-time" type="datetime-local" required>
+            </label>
+            <label class="field">
+              <span class="field-label"><span class="field-icon">₩</span> 1인 예산</span>
+              <input id="budget" name="budget" type="number" min="0" step="1000" value="30000" placeholder="예: 30000" inputmode="numeric" required>
+            </label>
+            <label class="field">
+              <span class="field-label"><span class="field-icon">✳</span> 오늘의 목적</span>
+              <input id="purpose" name="purpose" type="text" list="purpose-options" value="친구와 모임" placeholder="예: 생일 파티, 조용한 대화" maxlength="50" required>
+              <datalist id="purpose-options">
+                <option value="데이트"></option>
+                <option value="맛있는 식사"></option>
+                <option value="공부·작업"></option>
+                <option value="친구와 모임"></option>
+                <option value="산책·휴식"></option>
+                <option value="문화·관광"></option>
+              </datalist>
+            </label>
+          </div>
+          <button class="submit-button" type="submit"><span>장소 추천받기</span><span aria-hidden="true">→</span></button>
+        </form>
+        <p class="privacy-note"><span aria-hidden="true">✦</span> 여러 위치의 직선거리 기준 중간 지점에서 장소를 찾아요.</p>
+      </section>
+
+      <section id="results-section" class="results-section" aria-live="polite">
+        <div class="results-heading">
+          <div>
+            <p class="eyebrow">YOUR NEXT FAVORITE SPOT</p>
+            <h2 id="results-title">이런 장소는 어때요?</h2>
+          </div>
+          <span id="results-count" class="results-count"></span>
+        </div>
+        <div id="status" class="status-card">
+          <span class="status-icon">⌖</span>
+          <p>만날 사람들의 위치와 조건을 입력하고<br>모두에게 편한 중간 지점을 찾아보세요.</p>
+        </div>
+        <div id="results" class="results-grid"></div>
+        <p class="data-note">장소 정보 © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer">OpenStreetMap</a> 기여자 · 위치 간 거리는 직선거리 기준으로 계산하며, 예산은 장소 유형별 참고 추정치예요. 방문 전 운영 여부와 가격을 확인해 주세요.</p>
+      </section>
+      <footer>좋은 만남은 좋은 장소에서, <span>어디갈까</span></footer>
+    </main>
+    <script src="app.js"></script>
+  </body>
+</html>
