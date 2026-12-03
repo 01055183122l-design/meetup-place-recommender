@@ -13,9 +13,9 @@ const resultsCount = document.querySelector("#results-count");
 const submitButton = form.querySelector('button[type="submit"]');
 
 const PURPOSES = {
-  date: { label: "데이트", keys: ["cafe", "restaurant", "cinema", "arts_centre", "park", "museum", "gallery"] },
+  date: { label: "데이트", keys: ["restaurant", "cafe", "bar", "cinema", "arts_centre", "park", "museum", "gallery"] },
   meal: { label: "맛있는 식사", keys: ["restaurant", "fast_food", "food_court", "cafe", "pub", "bar"] },
-  work: { label: "공부·작업", keys: ["cafe", "library", "coworking_space"] },
+  work: { label: "공부·작업", keys: ["library", "coworking_space", "cafe"] },
   friends: { label: "친구와 모임", keys: ["restaurant", "cafe", "bar", "pub", "bowling_alley", "karaoke", "arcade"] },
   relax: { label: "산책·휴식", keys: ["park", "garden", "nature_reserve", "beach", "viewpoint"] },
   culture: { label: "문화·관광", keys: ["museum", "gallery", "theatre", "arts_centre", "attraction", "viewpoint"] }
@@ -53,6 +53,19 @@ const SEARCH_TERMS = {
   bowling_alley: "볼링장",
   karaoke: "노래방",
   arcade: "오락실"
+};
+
+const PURPOSE_SEARCHES = {
+  date: [
+    { type: "restaurant", term: "데이트 맛집", boost: 5 },
+    { type: "cafe", term: "분위기 좋은 카페", boost: 4 },
+    { type: "bar", term: "와인바", boost: 4 }
+  ],
+  work: [
+    { type: "cafe", term: "스터디카페", boost: 10 },
+    { type: "coworking_space", term: "공유오피스", boost: 8 },
+    { type: "coworking_space", term: "스터디룸", boost: 6 }
+  ]
 };
 
 const FREE_TYPES = new Set(["park", "garden", "nature_reserve", "beach", "viewpoint", "library", "attraction"]);
@@ -101,7 +114,8 @@ function addressOf(place) {
 
 function scorePlace(place, purpose, budget, hour) {
   const purposeRank = purpose.keys.indexOf(place.type);
-  let score = 72 - purposeRank * 8;
+  let score = 62 - purposeRank * 7;
+  score += place.purposeBoost || 0;
   if (place.cost.amount <= budget) score += 12;
   else score -= Math.min(12, Math.ceil((place.cost.amount - budget) / 5000));
   if (place.distance < 500) score += 15;
@@ -133,7 +147,7 @@ function midpointOf(locations) {
 function purposeFromSelection(key) {
   const purpose = PURPOSES[key];
   if (!purpose) throw new Error("목적을 선택해 주세요.");
-  return purpose;
+  return { ...purpose, key };
 }
 
 function renderPlaces(places, locations, purpose, budget, hour) {
@@ -330,11 +344,14 @@ async function findNearbyPlaces(lat, lon, purpose) {
   if (!services) throw new Error("카카오 지도 API를 불러오지 못했어요. 앱 키와 허용 도메인을 확인해 주세요.");
   const places = new services.Places();
   const location = new window.kakao.maps.LatLng(lat, lon);
-  const types = [...new Set(purpose.keys)];
+  const searchPlan = [
+    ...(PURPOSE_SEARCHES[purpose.key] || []),
+    ...purpose.keys.map((type) => ({ type, term: SEARCH_TERMS[type] || LABELS[type], boost: 0 }))
+  ];
   const placesById = new Map();
 
-  const resultsByType = await Promise.all(types.map((type) =>
-    searchKakaoPlaces(places, SEARCH_TERMS[type] || LABELS[type], {
+  const resultsByQuery = await Promise.all(searchPlan.map(({ term }) =>
+    searchKakaoPlaces(places, term, {
       location,
       radius: 3000,
       sort: services.SortBy.DISTANCE,
@@ -342,8 +359,8 @@ async function findNearbyPlaces(lat, lon, purpose) {
     })
   ));
 
-  resultsByType.forEach((matches, index) => {
-    const requestedType = types[index];
+  resultsByQuery.forEach((matches, index) => {
+    const { type: requestedType, boost: purposeBoost } = searchPlan[index];
     matches.forEach((match) => {
       const placeLat = Number(match.y);
       const placeLon = Number(match.x);
@@ -356,7 +373,11 @@ async function findNearbyPlaces(lat, lon, purpose) {
             ? "restaurant"
             : requestedType;
       const id = match.id || `${match.place_name}:${placeLat},${placeLon}`;
-      if (placesById.has(id)) return;
+      const existing = placesById.get(id);
+      if (existing) {
+        existing.purposeBoost = Math.max(existing.purposeBoost, purposeBoost);
+        return;
+      }
       placesById.set(id, {
         id: match.id,
         name: match.place_name,
@@ -367,7 +388,8 @@ async function findNearbyPlaces(lat, lon, purpose) {
         lat: placeLat,
         lon: placeLon,
         distance: distanceMeters(lat, lon, placeLat, placeLon),
-        cost: estimateCost(placeType)
+        cost: estimateCost(placeType),
+        purposeBoost
       });
     });
   });
