@@ -14,21 +14,12 @@ const submitButton = form.querySelector('button[type="submit"]');
 
 const PURPOSES = {
   date: { label: "데이트", keys: ["cafe", "restaurant", "cinema", "arts_centre", "park", "museum", "gallery"] },
-  meal: { label: "식사", keys: ["restaurant", "fast_food", "food_court", "cafe", "pub", "bar"] },
+  meal: { label: "맛있는 식사", keys: ["restaurant", "fast_food", "food_court", "cafe", "pub", "bar"] },
   work: { label: "공부·작업", keys: ["cafe", "library", "coworking_space"] },
-  friends: { label: "친구 모임", keys: ["restaurant", "cafe", "bar", "pub", "bowling_alley", "karaoke", "arcade"] },
+  friends: { label: "친구와 모임", keys: ["restaurant", "cafe", "bar", "pub", "bowling_alley", "karaoke", "arcade"] },
   relax: { label: "산책·휴식", keys: ["park", "garden", "nature_reserve", "beach", "viewpoint"] },
   culture: { label: "문화·관광", keys: ["museum", "gallery", "theatre", "arts_centre", "attraction", "viewpoint"] }
 };
-
-const PURPOSE_KEYWORDS = [
-  { key: "date", words: ["데이트", "연인", "기념일", "소개팅"] },
-  { key: "meal", words: ["식사", "맛집", "점심", "저녁", "밥", "먹"] },
-  { key: "work", words: ["공부", "작업", "업무", "독서", "과제"] },
-  { key: "friends", words: ["친구", "모임", "회식", "파티", "생일"] },
-  { key: "relax", words: ["산책", "휴식", "힐링", "휴가"] },
-  { key: "culture", words: ["문화", "관광", "전시", "공연", "미술"] }
-];
 
 const LABELS = {
   restaurant: "음식점", fast_food: "패스트푸드", food_court: "푸드코트", cafe: "카페",
@@ -138,14 +129,10 @@ function midpointOf(locations) {
   };
 }
 
-function purposeFromText(text) {
-  const normalized = text.trim().toLocaleLowerCase("ko");
-  const match = PURPOSE_KEYWORDS.find(({ words }) => words.some((word) => normalized.includes(word)));
-  if (match) return { ...PURPOSES[match.key], label: text.trim() };
-  return {
-    label: text.trim(),
-    keys: ["restaurant", "cafe", "park", "museum", "library", "cinema", "bar", "gallery"]
-  };
+function purposeFromSelection(key) {
+  const purpose = PURPOSES[key];
+  if (!purpose) throw new Error("목적을 선택해 주세요.");
+  return purpose;
 }
 
 function renderPlaces(places, locations, purpose, budget, hour) {
@@ -448,7 +435,7 @@ form.addEventListener("submit", async (event) => {
       }
     }
     const center = midpointOf(locations);
-    const purpose = purposeFromText(purposeInput.value);
+    const purpose = purposeFromSelection(purposeInput.value);
     const budget = Number(budgetInput.value);
     const time = timeInput.value;
     const hour = new Date(time).getHours();

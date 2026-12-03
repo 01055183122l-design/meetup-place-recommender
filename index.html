@@ -43,15 +43,14 @@
             </label>
             <label class="field">
               <span class="field-label"><span class="field-icon">✳</span> 오늘의 목적</span>
-              <input id="purpose" name="purpose" type="text" list="purpose-options" value="친구와 모임" placeholder="예: 생일 파티, 조용한 대화" maxlength="50" required>
-              <datalist id="purpose-options">
-                <option value="데이트"></option>
-                <option value="맛있는 식사"></option>
-                <option value="공부·작업"></option>
-                <option value="친구와 모임"></option>
-                <option value="산책·휴식"></option>
-                <option value="문화·관광"></option>
-              </datalist>
+              <select id="purpose" name="purpose" required>
+                <option value="date">데이트</option>
+                <option value="meal">맛있는 식사</option>
+                <option value="work">공부·작업</option>
+                <option value="friends" selected>친구와 모임</option>
+                <option value="relax">산책·휴식</option>
+                <option value="culture">문화·관광</option>
+              </select>
             </label>
           </div>
           <button class="submit-button" type="submit"><span>장소 추천받기</span><span aria-hidden="true">→</span></button>
@@ -80,6 +79,6 @@
       <footer>좋은 만남은 좋은 장소에서, <span>어디갈까</span></footer>
     </main>
     <script src="https://dapi.kakao.com/v2/maps/sdk.js?appkey=70bc1c9427b829611e3bc2e2eacac646&amp;libraries=services"></script>
-    <script src="app.js?v=5"></script>
+    <script src="app.js?v=6"></script>
   </body>
 </html>
